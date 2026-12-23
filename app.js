@@ -267,9 +267,9 @@ function openSheet(tid){
     ${!un?`<div class="callout tip mt16"><span class="ci">🔒</span><div>Este tema se desbloquea al aprobar el anterior. <b>¿Ya lo dominas?</b> Presenta el examen directamente para saltarlo, o lee la lección para desbloquearlo.</div></div>`:''}
     <div class="step-list">
       ${step('lesson','📖','1 · Lección','Aprende el tema paso a paso · '+t.sections.length+' partes',p.l?'<span class="chip ok">✓ Leída</span>':'+10 XP',p.l)}
-      ${step('practice','✏️','2 · Práctica','Ejercicios con retroalimentación inmediata',p.pr?`<span class="chip ${p.pr>=PASS?'ok':'err'}">${p.pr}%</span>`:'+15 XP',(p.pr||0)>=PASS)}
+      ${step('practice','✏️','2 · Práctica','Se repite cuantas veces quiera',p.pr?`<span class="chip ${p.pr>=PASS?'ok':'err'}">${p.pr}%</span>`:'+15 XP',(p.pr||0)>=PASS)}
       ${step('cards','🃏','Tarjetas de memoria','Repaso espaciado · '+t.cards.length+' tarjetas',p.l?(due?`<span class="chip acc">${due} pend.</span>`:'<span class="chip ok">Al día</span>'):'',false)}
-      ${step('exam','🎯','3 · Examen','Valida lo aprendido · aprobar con '+PASS+'%',p.exN?`<span class="chip ${passed(tid)?'ok':'err'}">${p.ex}%</span>`:'+30 XP',passed(tid))}
+      ${step('exam','🎯','3 · Examen','Básico, medio y avanzado · si falla, insiste hasta que acierte',p.exN?`<span class="chip ${passed(tid)?'ok':'err'}">${p.ex}%</span>`:'+30 XP',passed(tid))}
     </div>
     ${p.exN?`<div class="f12 tx2 center mt12">${p.exN} intento${p.exN>1?'s':''} de examen · mejor nota ${p.ex}%</div>`:''}`;
   $('sheet-back').classList.add('on');

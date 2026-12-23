@@ -1,6 +1,7 @@
 // ═══════════ SEGUIMIENTO DE FALLOS ═══════════
 const _record=record;
 record=function(it,ok,chosen){
+  if(it.c){examRecord(it,ok,chosen);return;}
   const q=it.src&&DV.Q[it.src];
   if(q&&!QZ.retried.has(QZ.i)){P.stat=P.stat||{};const s=P.stat[q.tid]||(P.stat[q.tid]={r:0,w:0});ok?s.r++:s.w++;}
   _record(it,ok,chosen);
@@ -131,3 +132,32 @@ DV.extra=function(txt){
     const o={t:'mc',q,o:[a,b,c,d],e,id:tid+'_'+k+t[key].length,tid};t[key].push(o);this.Q[o.id]=o;
   });
 };
+
+// ═══════════ EXAMEN CON BANCO PROPIO ═══════════
+const LVL={B:'Nivel básico',M:'Nivel medio',A:'Nivel avanzado'};
+DV.exam=function(txt){
+  txt.trim().split('\n').forEach(line=>{
+    const [tid,lv,qa,qb,a,b,c,d,e]=line.split('|'),t=this.T[tid];
+    t.exam=t.exam||[];t.exam.push({id:tid+'_E'+t.exam.length,tid,lv,stems:[qa,qb],o:[a,b,c,d],e});
+  });
+};
+function examItem(c,n){
+  const t=DV.T[c.tid],term=t.terms.find(x=>c.o[0].toLowerCase().includes(x[0].toLowerCase()));
+  let q=c.stems[n%2],o=c.o;
+  // tercera variante en adelante: definiciones y parejas trampa del mismo concepto
+  if(term&&n%4>1){
+    const others=shuffle(t.terms.filter(x=>x!==term)).slice(0,3);
+    if(n%4===2){q=`¿Cuál de estas descripciones corresponde a <b>${term[0]}</b>?`;o=[term[1],...others.map(x=>x[1])];}
+    else{q=`Solo una pareja está bien relacionada con lo que acaba de fallar. ¿Cuál?`;const all=[term,...others];o=all.map((x,i)=>x[0]+' → '+(i?all[i%3+1][1]:x[1]));}
+  }
+  return{c,n,t:'mc',kind:LVL[c.lv],q,opts:shuffle(o.map((txt,i)=>({txt,ok:i===0}))),e:c.e};
+}
+function examItems(list){
+  const known=P.known||{},order={B:0,M:1,A:2};
+  return list.filter(c=>!known[c.id]).sort((a,b)=>order[a.lv]-order[b.lv]).map(c=>examItem(c,0));
+}
+function examRecord(it,ok,chosen){
+  if(it.n===0){QZ.log.push({it,ok,chosen});if(ok)QZ.correct++;P.stat=P.stat||{};const s=P.stat[it.c.tid]||(P.stat[it.c.tid]={r:0,w:0});ok?s.r++:s.w++;}
+  if(ok){P.known=P.known||{};P.known[it.c.id]=1;QZ.combo++;QZ.maxCombo=Math.max(QZ.maxCombo,QZ.combo);}
+  else{QZ.combo=0;QZ.items.splice(Math.min(QZ.i+3,QZ.items.length),0,examItem(it.c,it.n+1));}
+}

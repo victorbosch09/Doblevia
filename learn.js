@@ -97,18 +97,16 @@ function startQuiz(mode,id){
   let items=[],title='',fb=true;
   if(mode==='practice'){
     const t=DV.T[id],pool=subjTermPool(t.career,t.sid);
-    items=shuffle([...shuffle(t.quiz).slice(0,6),...shuffle(t.cases||[]).slice(0,1)]).map(mkItem);
+    items=shuffle([...shuffle([...t.quiz,...(t.reserved||[])]).slice(0,6),...shuffle(t.cases||[]).slice(0,1)]).map(mkItem);
     items.splice(3,0,termItem(t,pool));
     if(t.terms.length>=4)items.splice(6,0,matchItem(t.terms));
     title='Práctica · '+t.title;
   }else if(mode==='exam'){
-    const t=DV.T[id],pool=subjTermPool(t.career,t.sid);
-    items=[...(t.reserved||[]).map(mkItem),...shuffle(t.cases||[]).slice(0,1).map(mkItem),...shuffle(t.quiz.filter(q=>q.t==='mc')).slice(0,6).map(mkItem),termItem(t,pool)];
-    items=shuffle(items);fb=false;title='Examen · '+t.title;
+    const t=DV.T[id];items=examItems(t.exam||[]);title='Examen · '+t.title;
+    if(!items.length){toast('Ya domina este tema. Solo la práctica lo repite.');return;}
   }else if(mode==='final'){
-    const s=DV.subject(P.career,id),pool=subjTermPool(P.career,id);
-    s.topics.forEach(t=>{shuffle([...t.quiz,...(t.reserved||[])]).slice(0,2).forEach(q=>items.push(mkItem(q)));items.push(termItem(t,pool));});
-    items=shuffle(items).slice(0,20);fb=false;title='Examen final · '+s.name;
+    const s=DV.subject(P.career,id);items=examItems(shuffle(s.topics.flatMap(t=>t.exam||[]))).slice(0,20);title='Examen final · '+s.name;
+    if(!items.length){P.fin[id]=Math.max(P.fin[id]||0,100);save();toast('Ya domina toda la materia.');return;}
   }else if(mode==='cases'){
     const ts=id?[DV.T[id]]:DV.careers[P.career].subjects.flatMap(s=>s.topics).filter(t=>P.t[t.id]?.l);
     items=shuffle(ts.flatMap(t=>t.cases||[])).slice(0,6).map(q=>({...mkItem(q),write:true,kind:'Caso práctico'}));title='Casos prácticos';
@@ -174,7 +172,7 @@ function record(it,ok,chosen){
   if(!retry){QZ.log.push({it,ok,chosen});if(ok)QZ.correct++;}
   if(ok){QZ.combo++;QZ.maxCombo=Math.max(QZ.maxCombo,QZ.combo);if(QZ.mode==='mistakes'&&it.src)delete P.mist[it.src];}
   else{QZ.combo=0;if(it.src)P.mist[it.src]=(P.mist[it.src]||0)+1;
-    if(QZ.fb&&!retry&&it.t!=='match'){QZ.items.push(it.t==='mc'?{...it,opts:shuffle(it.opts)}:it);QZ.retried.add(QZ.items.length-1);}}
+    if(QZ.fb&&it.t!=='match'){QZ.items.push(it.t==='mc'?{...it,opts:shuffle(it.opts)}:it);QZ.retried.add(QZ.items.length-1);}}
 }
 function mPick(b){
   if(b.classList.contains('gone'))return;
@@ -199,22 +197,23 @@ function qNext(){
 // ═══════════ RESULT ═══════════
 function finishQuiz(){
   clearInterval(QZ._tm);
-  const q=QZ,total=q.log.length,score=total?Math.round(q.correct/total*100):0,secs=Math.round((Date.now()-q.start)/1000);
+  const q=QZ,ex=q.mode==='exam'?DV.T[q.id].exam:null,total=ex?ex.length:q.log.length,score=total?Math.round((q.correct+(ex?total-q.log.length:0))/total*100):0,secs=Math.round((Date.now()-q.start)/1000);
   let xp=0,headline='',big='',sub='',passedNow=false,firstPass=false;
   if(q.mode==='practice'){
     const p=TP(q.id);p.pr=Math.max(p.pr||0,score);xp=10+q.correct;
     big=score>=PASS?'💪':'📚';headline=score>=PASS?'¡Práctica superada!':'Sigue practicando';
     sub=score>=PASS?'Estás listo para el examen del tema.':'Necesitas '+PASS+'% para marcar la práctica como superada. Repasar la lección ayuda.';
   }else if(q.mode==='exam'){
-    const p=TP(q.id),was=passed(q.id);p.ex=Math.max(p.ex||0,score);p.exN=(p.exN||0)+1;
-    if(score>=PASS&&!p.l)p.l=1;
-    passedNow=score>=PASS;firstPass=passedNow&&!was;xp=passedNow?(firstPass?30:10):5;
-    big=passedNow?(score===100?'👑':'🎓'):'📖';headline=passedNow?(score===100?'¡Examen perfecto!':'¡Examen aprobado!'):'Aún no aprobado';
-    sub=passedNow?(firstPass?'Desbloqueaste el siguiente tema.':'Mejoraste tu dominio del tema.'):'Necesitas '+PASS+'% para aprobar. Revisa tus errores abajo y vuelve a intentarlo.';
+    const p=TP(q.id),was=passed(q.id);p.ex=Math.max(p.ex||0,score,PASS);p.exN=(p.exN||0)+1;p.l=1;
+    passedNow=true;firstPass=!was;xp=firstPass?30:10;
+    big=score===100?'👑':'🎓';headline='¡Tema dominado!';
+    sub=`Acertó ${score}% a la primera y corrigió el resto. Estas preguntas ya no vuelven al examen.`;
   }else if(q.mode==='final'){
-    const was=P.fin[q.id]||0;P.fin[q.id]=Math.max(was,score);passedNow=score>=PASS;firstPass=passedNow&&was<PASS;xp=passedNow?(firstPass?100:20):10;
-    big=passedNow?'🏆':'📖';headline=passedNow?'¡Materia dominada!':'Casi lo logras';
-    sub=passedNow?'Aprobaste el examen final de la materia.':'Repasa los temas con más errores y vuelve a intentarlo.';
+    const was=P.fin[q.id]||0,rest=DV.subject(P.career,q.id).topics.flatMap(t=>t.exam||[]).filter(c=>!(P.known||{})[c.id]).length;
+    if(!rest)P.fin[q.id]=Math.max(was,score,PASS);
+    passedNow=!rest;firstPass=passedNow&&was<PASS;xp=passedNow?(firstPass?100:20):10;
+    big=passedNow?'🏆':'📖';headline=passedNow?'¡Materia dominada!':'Tanda superada';
+    sub=passedNow?'No le queda ninguna pregunta de examen pendiente.':`Le quedan ${rest} preguntas de examen por dominar.`;
   }else{
     xp=5+q.correct;big=score>=PASS?'✨':'🔁';headline=q.mode==='mistakes'?'Errores repasados':q.mode==='cases'?'Casos resueltos':'Práctica mixta completada';sub=q.mode==='mistakes'?'Las preguntas que respondiste bien salen de tu lista de errores.':'Mezclar temas fortalece la memoria a largo plazo.';
   }
@@ -276,7 +275,7 @@ function renderCard(){
       <div class="pips">${[1,2,3,4,5].map(b=>`<i class="${b<=st.b?'on':''}"></i>`).join('')}<span class="f12 tx3" style="margin-left:6px">${st.b?'Caja '+st.b:'Nueva'}</span></div></div>
     <div class="face back"><div class="ft"><span>Respuesta</span><span>${C.rated[k.id]!=null?'✓ calificada':''}</span></div><div class="fa">${k.a}</div></div>
   </div></div>
-  <textarea class="input ta mb8" placeholder="Opcional: escriba o diga la respuesta antes de girar"></textarea>
+  <textarea class="input ta mb8" placeholder="Opcional: respóndalo con sus palabras. Al girar, compare la idea y califíquese."></textarea>
   <div id="card-act">${flipHint()}</div>
   <div class="row mt16" style="justify-content:space-between"><button class="btn-link" onclick="cardNav(-1)" ${C.i===0?'disabled style="opacity:.3"':''}>← Anterior</button><span class="f12 tx3 hide-m"><span class="kbd">Espacio</span> girar · <span class="kbd">1-4</span> calificar · <span class="kbd">←→</span> mover</span><button class="btn-link" onclick="cardNav(1)">Saltar →</button></div>`;
 }
