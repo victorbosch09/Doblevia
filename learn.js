@@ -356,6 +356,7 @@ function renderProfile(){
   $('s-profile').innerHTML=`<h1>Perfil</h1>
   <div class="card mt16 row" style="gap:16px"><div class="avatar" style="width:64px;height:64px;font-size:24px;background:${esc(U.color)}">${esc(initials(U.name))}</div><div class="grow"><div class="fw7" style="font-size:18px">${esc(U.name)}</div><div class="f13 tx2">Nivel ${level(P.xp)} · ${P.xp} XP · ${sb?'☁️ Sincronizado en la nube':'💾 Guardado local'}</div></div></div>
   <div class="card mt16"><h3>Meta diaria</h3><div class="f13 tx2 mb16">¿Cuánto quieres estudiar cada día?</div><div class="grid2">${[[10,'Casual','~5 min'],[30,'Regular','~15 min'],[50,'Serio','~25 min'],[80,'Intenso','~40 min']].map(([v,l,d])=>`<button class="step${P.goal===v?' rec':''}" onclick="P.goal=${v};save();renderTop();renderProfile()"><div><div class="st">${l}</div><div class="sd">${v} XP · ${d}</div></div></button>`).join('')}</div></div>
+  <div class="card mt16" id="app-card"></div>
   <div class="card mt16"><h3 class="mb16">Preferencias</h3>
     <div class="row mb16"><span class="grow">Tema ${P.theme==='light'?'claro':'oscuro'}</span><button class="btn btn-g btn-sm" onclick="P.theme=P.theme==='light'?'dark':'light';save();applyTheme();renderProfile()">${P.theme==='light'?'🌙 Oscuro':'☀️ Claro'}</button></div>
     <div class="row"><span class="grow">Temporizador Pomodoro</span><button class="btn btn-g btn-sm" onclick="togglePomo()">⏱ Abrir</button></div></div>
@@ -364,6 +365,7 @@ function renderProfile(){
     <div><span class="kbd">Espacio</span> girar tarjeta · <span class="kbd">←</span><span class="kbd">→</span> navegar lecciones y tarjetas</div>
     <div><span class="kbd">Esc</span> salir de una actividad</div></div></div>
   <div class="row wrap mt24" style="gap:10px"><button class="btn btn-g" onclick="logout()">Cambiar de cuenta</button><button class="btn btn-err btn-sm" onclick="resetProgress()">Reiniciar progreso</button></div>`;
+  renderAppCard();
 }
 function resetProgress(){if(!confirm('¿Borrar TODO tu progreso? Esta acción no se puede deshacer.'))return;U.p=null;initProgress(U);P=U.p;save();renderTop();go('home');toast('Progreso reiniciado');}
 

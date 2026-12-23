@@ -197,7 +197,7 @@ function renderHome(){
   const c=P.career,car=DV.careers[c],cs=careerStats(c),nx=nextStep(c),due=dueCards(c).length,mist=Object.keys(P.mist).filter(q=>DV.Q[q]?.tid&&DV.T[DV.Q[q].tid].career===c).length;
   const stepTxt={lesson:'📖 Lección',practice:'✏️ Práctica',exam:'🎯 Examen'};
   const tg=todayXP(),g=Math.min(1,tg/P.goal);
-  $('s-home').innerHTML=`
+  $('s-home').innerHTML=`${installBanner()}
   <div class="mb16"><h1>${greet()}, ${esc(U.name.split(' ')[0])}</h1><div class="tx2 f14 mt4">${tg>=P.goal?'Meta de hoy cumplida. Cada repaso extra cuenta.':'Te faltan <b>'+(P.goal-tg)+' XP</b> para tu meta de hoy.'}</div></div>
   <div class="career-tabs">${['a','b'].map(k=>`<button class="ctab${k===c?' on-'+k:''}" onclick="setCareer('${k}')">${DV.careers[k].emoji} ${DV.careers[k].short}<small>${DV.careers[k].year} · ${careerStats(k).pct}%</small></button>`).join('')}</div>
   <div class="hero">
