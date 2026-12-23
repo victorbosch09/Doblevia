@@ -1,5 +1,5 @@
-const CACHE = 'dv-v5';
-const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/learn.js', '/content/catalog.js', '/content/cp-1.js', '/content/cp-2.js', '/content/dr.js', '/content/sj.js', '/icons/icon-192.png', '/manifest.json'];
+const CACHE = 'dv-v6';
+const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/learn.js', '/content/catalog.js', '/content/cp-1.js', '/content/cp-2.js', '/content/dr.js', '/content/sj.js', '/content/fd-1.js', '/content/fd-2.js', '/icons/icon-192.png', '/manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
