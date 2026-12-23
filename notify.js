@@ -72,10 +72,10 @@ function renderAppCard(){
   }else if(perm==='denied'){
     body=`<div class="f13 tx2">Bloqueaste las notificaciones. Actívalas en <b>Ajustes del teléfono → Notificaciones → Doble Vía</b> y vuelve aquí.</div>`;
   }else if(P.push&&perm==='granted'){
-    body=`<div class="row"><span class="chip ok">🔔 Activados</span><span class="f13 tx2 grow">Te escribiré cada tarde si aún no cumpliste tu meta, como Duolingo.</span></div>
+    body=`<div class="row"><span class="chip ok">🔔 Activados</span><span class="f13 tx2 grow">Te escribiré por la mañana y por la noche si aún no cumpliste tu meta.</span></div>
     <div class="row mt16" style="gap:8px"><button class="btn btn-g btn-sm" onclick="testPush()">Enviar prueba</button><button class="btn-link" onclick="disablePush()">Desactivar</button></div>`;
   }else{
-    body=`<div class="f13 tx2 mb16">Recibe un aviso diario si no has estudiado: racha en peligro, tarjetas pendientes y meta del día.</div><button class="btn btn-p btn-sm" onclick="enablePush()">🔔 Activar recordatorios</button>`;
+    body=`<div class="f13 tx2 mb16">Recibe un aviso por la mañana y por la noche si no has estudiado: racha en peligro, tarjetas pendientes y meta del día.</div><button class="btn btn-p btn-sm" onclick="enablePush()">🔔 Activar recordatorios</button>`;
   }
   el.innerHTML=`<h3 class="mb8">📱 App en tu teléfono y recordatorios</h3>${body}`;
 }

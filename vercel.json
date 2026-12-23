@@ -1,5 +1,8 @@
 {
-  "crons": [{ "path": "/api/remind", "schedule": "0 23 * * *" }],
+  "crons": [
+    { "path": "/api/remind?slot=am", "schedule": "0 13 * * *" },
+    { "path": "/api/remind?slot=pm", "schedule": "0 1 * * *" }
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/" }] }
   ]
