@@ -1,5 +1,5 @@
-const CACHE = 'dv-v13';
-const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/learn.js', '/content/catalog.js', '/content/cp-1.js', '/content/cp-2.js', '/content/dr.js', '/content/sj.js', '/content/fd-1.js', '/content/fd-2.js','/content/dr-2.js','/content/dr-3.js','/content/sj-2.js', '/content/te-1.js', '/content/te-2.js', '/content/id-1.js', '/content/id-2.js','/content/da-1.js','/content/da-2.js','/content/dp-1.js','/content/dp-2.js', '/content/di-1.js', '/content/di-2.js', '/icons/icon-192.png', '/manifest.json'];
+const CACHE = 'dv-v14';
+const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/learn.js', '/extras.js', '/content/bank-1.js', '/content/bank-2.js', '/content/catalog.js', '/content/cp-1.js', '/content/cp-2.js', '/content/dr.js', '/content/sj.js', '/content/fd-1.js', '/content/fd-2.js','/content/dr-2.js','/content/dr-3.js','/content/sj-2.js', '/content/te-1.js', '/content/te-2.js', '/content/id-1.js', '/content/id-2.js','/content/da-1.js','/content/da-2.js','/content/dp-1.js','/content/dp-2.js', '/content/di-1.js', '/content/di-2.js', '/icons/icon-192.png', '/manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));

@@ -40,6 +40,7 @@ function renderLesson(){
     <button class="btn btn-g" onclick="lessonNav(-1)" ${LS.i===0?'disabled':''}>← Anterior</button>
     ${last?`<button class="btn btn-ok" onclick="finishLesson(true)">Practicar ✏️</button>`:`<button class="btn btn-p" onclick="lessonNav(1)">${LS.i===0?'Empezar':'Siguiente'} →</button>`}
   </div>
+  <div class="center mt12"><button class="btn-link" onclick="playAudio(['${LS.tid}'])">🎧 Escuchar la lección completa</button></div>
   ${last?`<div class="center mt12"><button class="btn-link" onclick="finishLesson(false)">Terminar sin practicar</button></div>`:''}
   <div class="center f12 tx3 mt16 hide-m"><span class="kbd">←</span> <span class="kbd">→</span> navegar · <span class="kbd">Esc</span> salir</div>`;
 }
@@ -96,18 +97,21 @@ function startQuiz(mode,id){
   let items=[],title='',fb=true;
   if(mode==='practice'){
     const t=DV.T[id],pool=subjTermPool(t.career,t.sid);
-    items=shuffle(t.quiz).slice(0,7).map(mkItem);
+    items=shuffle([...shuffle(t.quiz).slice(0,6),...shuffle(t.cases||[]).slice(0,1)]).map(mkItem);
     items.splice(3,0,termItem(t,pool));
     if(t.terms.length>=4)items.splice(6,0,matchItem(t.terms));
     title='Práctica · '+t.title;
   }else if(mode==='exam'){
     const t=DV.T[id],pool=subjTermPool(t.career,t.sid);
-    items=[...t.quiz.map(mkItem),termItem(t,pool),termItem(t,pool)];
+    items=[...(t.reserved||[]).map(mkItem),...shuffle(t.cases||[]).slice(0,1).map(mkItem),...shuffle(t.quiz.filter(q=>q.t==='mc')).slice(0,6).map(mkItem),termItem(t,pool)];
     items=shuffle(items);fb=false;title='Examen · '+t.title;
   }else if(mode==='final'){
     const s=DV.subject(P.career,id),pool=subjTermPool(P.career,id);
-    s.topics.forEach(t=>{shuffle(t.quiz).slice(0,2).forEach(q=>items.push(mkItem(q)));items.push(termItem(t,pool));});
+    s.topics.forEach(t=>{shuffle([...t.quiz,...(t.reserved||[])]).slice(0,2).forEach(q=>items.push(mkItem(q)));items.push(termItem(t,pool));});
     items=shuffle(items).slice(0,20);fb=false;title='Examen final · '+s.name;
+  }else if(mode==='cases'){
+    const ts=id?[DV.T[id]]:DV.careers[P.career].subjects.flatMap(s=>s.topics).filter(t=>P.t[t.id]?.l);
+    items=shuffle(ts.flatMap(t=>t.cases||[])).slice(0,6).map(q=>({...mkItem(q),write:true,kind:'Caso práctico'}));title='Casos prácticos';
   }else if(mode==='mistakes'){
     items=shuffle(Object.keys(P.mist).filter(q=>DV.Q[q]&&DV.T[DV.Q[q].tid].career===P.career)).slice(0,12).map(q=>mkItem(DV.Q[q]));
     title='Corrige tus errores';
@@ -140,9 +144,10 @@ function renderQ(){
   <div class="lhead"><button class="xbtn" onclick="exitImmersive()">✕</button><div class="lprog"><i style="width:${pct}%"></i></div>
   ${QZ.combo>=3?`<span class="combo">🔥 ${QZ.combo}</span>`:''}<span class="timer" id="qtimer"></span></div>
   <div class="row mb8"><span class="qtype">${it.kind||TYPE_LBL[it.t]}</span>${QZ.retried.has(QZ.i)?'<span class="chip err">Repaso de error</span>':''}<span class="grow"></span><span class="f12 tx3">${QZ.title}</span></div>
-  <div class="qtext">${it.q}</div>${body}
+  <div class="qtext">${it.q}</div>${it.write&&!it.shown?`<textarea class="input ta" id="qw" placeholder="Responda con sus palabras: qué figura aplica y por qué. Luego verá las opciones." oninput="$('qshow').disabled=this.value.trim().length<15"></textarea><div class="row mt8" style="gap:8px"><button class="btn btn-p" id="qshow" disabled onclick="showOpts()">Ver opciones</button><button class="btn-link" onclick="showOpts()">Ya lo dije en voz alta</button></div><div id="qhide" hidden>${body}</div>`:body}
   <div class="qfoot" id="qfoot">${it.t==='match'?'<div class="fb tx2 f13">Toca un concepto y luego su definición</div>':`<div class="fb"></div><button class="btn btn-p" id="qcheck" onclick="qCheck()" disabled>${QZ.fb?'Comprobar':'Siguiente'}</button>`}</div>`;
 }
+function showOpts(){const w=$('qw');QZ.items[QZ.i].mine=w.value.trim();w.readOnly=true;$('qshow').parentElement.remove();$('qhide').hidden=false;}
 function qSel(k){
   if(QZ.checked)return;QZ.sel=k;
   document.querySelectorAll('#s-quiz .opt').forEach(b=>b.classList.toggle('sel',+b.dataset.k===k));
@@ -211,7 +216,7 @@ function finishQuiz(){
     big=passedNow?'🏆':'📖';headline=passedNow?'¡Materia dominada!':'Casi lo logras';
     sub=passedNow?'Aprobaste el examen final de la materia.':'Repasa los temas con más errores y vuelve a intentarlo.';
   }else{
-    xp=5+q.correct;big=score>=PASS?'✨':'🔁';headline=q.mode==='mistakes'?'Errores repasados':'Práctica mixta completada';sub=q.mode==='mistakes'?'Las preguntas que respondiste bien salen de tu lista de errores.':'Mezclar temas fortalece la memoria a largo plazo.';
+    xp=5+q.correct;big=score>=PASS?'✨':'🔁';headline=q.mode==='mistakes'?'Errores repasados':q.mode==='cases'?'Casos resueltos':'Práctica mixta completada';sub=q.mode==='mistakes'?'Las preguntas que respondiste bien salen de tu lista de errores.':'Mezclar temas fortalece la memoria a largo plazo.';
   }
   if(q.maxCombo>=5)xp+=5;
   P.hist.unshift({d:Date.now(),k:q.mode,id:q.id,s:score});P.hist=P.hist.slice(0,200);
@@ -271,6 +276,7 @@ function renderCard(){
       <div class="pips">${[1,2,3,4,5].map(b=>`<i class="${b<=st.b?'on':''}"></i>`).join('')}<span class="f12 tx3" style="margin-left:6px">${st.b?'Caja '+st.b:'Nueva'}</span></div></div>
     <div class="face back"><div class="ft"><span>Respuesta</span><span>${C.rated[k.id]!=null?'✓ calificada':''}</span></div><div class="fa">${k.a}</div></div>
   </div></div>
+  <textarea class="input ta mb8" placeholder="Opcional: escriba o diga la respuesta antes de girar"></textarea>
   <div id="card-act">${flipHint()}</div>
   <div class="row mt16" style="justify-content:space-between"><button class="btn-link" onclick="cardNav(-1)" ${C.i===0?'disabled style="opacity:.3"':''}>← Anterior</button><span class="f12 tx3 hide-m"><span class="kbd">Espacio</span> girar · <span class="kbd">1-4</span> calificar · <span class="kbd">←→</span> mover</span><button class="btn-link" onclick="cardNav(1)">Saltar →</button></div>`;
 }
@@ -286,7 +292,7 @@ function flipCard(){
 function rateCard(r){
   const C=CARDS,k=C.deck[C.i],st={...cardState(k.id)};
   let b=st.b||1;b=r===0?1:r===1?Math.max(1,b-1):r===2?Math.min(5,b+1):5;
-  const d=new Date();d.setDate(d.getDate()+(r===0?0:INTERVALS[b]));if(r===0)d.setMinutes(d.getMinutes()+10);
+  const d=new Date();d.setDate(d.getDate()+(r===0?0:r===1?1:INTERVALS[b]));if(r===0)d.setMinutes(d.getMinutes()+10);
   P.c[k.id]={b,n:d.getTime()};
   if(C.rated[k.id]==null){if(r>=2)C.ok++;addXP(1);}
   C.rated[k.id]=r;C.i++;save();renderCard();
