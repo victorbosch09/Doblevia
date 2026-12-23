@@ -7,7 +7,8 @@ const DV = {
       {id:'fd',name:'Filosofía del Derecho',emoji:'🧠',topics:[]},
       {id:'te',name:'Taller de Escritura Jurídica',emoji:'✍️',topics:[]},
       {id:'id',name:'Introducción al Derecho',emoji:'📖',topics:[]},
-      {id:'da',name:'Debate y Argumentación Jurídica',emoji:'🗣️',topics:[]}
+      {id:'da',name:'Debate y Argumentación Jurídica',emoji:'🗣️',topics:[]},
+      {id:'dp',name:'Derecho Penal',emoji:'🚔',topics:[]}
     ]},
     b:{id:'b',name:'Marketing Digital y Gerencia de Marca',short:'Marketing',year:'2do año',emoji:'📈',subjects:[
       {id:'mk',name:'Fundamentos de Marketing Digital',emoji:'📱',topics:[]},
